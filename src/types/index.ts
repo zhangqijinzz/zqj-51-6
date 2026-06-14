@@ -1,3 +1,5 @@
+import type { ShareSnapshot } from '@/services/ShareService';
+
 export type StallItemType = 'product' | 'signboard' | 'lightstrip' | 'pricetag';
 
 export interface StallItem {
@@ -80,6 +82,8 @@ export interface AppState {
   isSimulating: boolean;
   simulationHours: number;
   selectedItemId: string | null;
+  isReadOnly: boolean;
+  sharedSnapshot: ShareSnapshot | null;
 
   setActiveTab: (tab: ActiveTab) => void;
   setSelectedItemId: (id: string | null) => void;
@@ -99,4 +103,8 @@ export interface AppState {
   resetAll: () => void;
   saveToLocalStorage: () => void;
   loadFromLocalStorage: () => void;
+  setReadOnly: (val: boolean) => void;
+  setSharedSnapshot: (snapshot: ShareSnapshot | null) => void;
+  loadFromSnapshot: (snapshot: ShareSnapshot) => void;
+  copySnapshotAsOwn: () => void;
 }

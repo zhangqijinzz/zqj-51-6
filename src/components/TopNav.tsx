@@ -1,6 +1,8 @@
-import { Store, RefreshCw, Save, Layout, Calculator, Users, BarChart3 } from 'lucide-react';
+import { useState } from 'react';
+import { Store, RefreshCw, Save, Layout, Calculator, Users, BarChart3, Share2 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import type { ActiveTab } from '@/types';
+import ShareModal from '@/components/ShareModal';
 
 const tabs: { id: ActiveTab; label: string; icon: typeof Store }[] = [
   { id: 'setup', label: '摊位布置', icon: Layout },
@@ -10,7 +12,8 @@ const tabs: { id: ActiveTab; label: string; icon: typeof Store }[] = [
 ];
 
 export default function TopNav() {
-  const { activeTab, setActiveTab, resetAll, saveToLocalStorage } = useAppStore();
+  const { activeTab, setActiveTab, resetAll, saveToLocalStorage, isReadOnly } = useAppStore();
+  const [shareModalOpen, setShareModalOpen] = useState(false);
 
   const handleSave = () => {
     saveToLocalStorage();
@@ -73,23 +76,42 @@ export default function TopNav() {
           </nav>
 
           <div className="flex items-center gap-3">
-            <button
-              onClick={handleSave}
-              className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-all border border-white/20 text-sm"
-            >
-              <Save className="w-4 h-4" />
-              保存方案
-            </button>
-            <button
-              onClick={handleReset}
-              className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-all border border-white/20 text-sm"
-            >
-              <RefreshCw className="w-4 h-4" />
-              重置
-            </button>
+            {!isReadOnly && (
+              <>
+                <button
+                  onClick={() => setShareModalOpen(true)}
+                  className="flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 text-white hover:shadow-lg hover:shadow-cyan-500/30 transition-all text-sm"
+                >
+                  <Share2 className="w-4 h-4" />
+                  生成分享
+                </button>
+                <button
+                  onClick={handleSave}
+                  className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-all border border-white/20 text-sm"
+                >
+                  <Save className="w-4 h-4" />
+                  保存方案
+                </button>
+                <button
+                  onClick={handleReset}
+                  className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-all border border-white/20 text-sm"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  重置
+                </button>
+              </>
+            )}
+            {isReadOnly && (
+              <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-400/30 text-sm">
+                <div className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                只读预览模式
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      <ShareModal open={shareModalOpen} onClose={() => setShareModalOpen(false)} />
     </header>
   );
 }

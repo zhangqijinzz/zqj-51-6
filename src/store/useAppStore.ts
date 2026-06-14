@@ -3,6 +3,7 @@ import type { AppState, StallItem, Product, DiscountRule, Scene, SimulationResul
 import { defaultProducts } from '@/data/products';
 import { defaultDiscountRules, defaultStallItems } from '@/data/materials';
 import { scenes } from '@/data/scenes';
+import type { ShareSnapshot } from '@/services/ShareService';
 
 const STORAGE_KEY = 'stall-simulator-state';
 
@@ -63,6 +64,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
   isSimulating: false,
   simulationHours: persisted?.simulationHours ?? 4,
   selectedItemId: null,
+  isReadOnly: false,
+  sharedSnapshot: null,
 
   setActiveTab: (tab: ActiveTab) => set({ activeTab: tab }),
   setSelectedItemId: (id: string | null) => set({ selectedItemId: id }),
@@ -168,6 +171,93 @@ export const useAppStore = create<AppState>()((set, get) => ({
     if (loaded) {
       set(loaded);
     }
+  },
+
+  setReadOnly: (val: boolean) => set({ isReadOnly: val }),
+
+  setSharedSnapshot: (snapshot: ShareSnapshot | null) => set({ sharedSnapshot: snapshot }),
+
+  loadFromSnapshot: (snapshot: ShareSnapshot) => {
+    const scene = scenes.find((s) => s.id === snapshot.selectedSceneId) || scenes[0];
+    set({
+      stallItems: snapshot.stallItems,
+      products: snapshot.products,
+      discountRules: snapshot.discountRules,
+      selectedScene: scene,
+      simulationHours: snapshot.simulationHours,
+      simulationResults: [],
+      isSimulating: false,
+      selectedItemId: null,
+      activeTab: 'setup',
+      sharedSnapshot: snapshot,
+    });
+  },
+
+  copySnapshotAsOwn: () => {
+    const state = get();
+    const snapshot = state.sharedSnapshot;
+    if (!snapshot) return;
+
+    const regenerateId = (id: string) => `${id}-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`;
+
+    const newStallItems = snapshot.stallItems.map((item) => ({
+      ...item,
+      id: regenerateId(item.id),
+    }));
+
+    const productIdMap: Record<string, string> = {};
+    const newProducts = snapshot.products.map((product) => {
+      const newId = regenerateId(product.id);
+      productIdMap[product.id] = newId;
+      return { ...product, id: newId };
+    });
+
+    const updatedStallItems = newStallItems.map((item) => {
+      if (item.productId && productIdMap[item.productId]) {
+        return { ...item, productId: productIdMap[item.productId] };
+      }
+      return item;
+    });
+
+    const newDiscountRules = snapshot.discountRules.map((rule) => ({
+      ...rule,
+      id: regenerateId(rule.id),
+    }));
+
+    const scene = scenes.find((s) => s.id === snapshot.selectedSceneId) || scenes[0];
+
+    set({
+      stallItems: updatedStallItems,
+      products: newProducts,
+      discountRules: newDiscountRules,
+      selectedScene: scene,
+      simulationHours: snapshot.simulationHours,
+      simulationResults: [],
+      isSimulating: false,
+      selectedItemId: null,
+      activeTab: 'setup',
+      isReadOnly: false,
+      sharedSnapshot: null,
+    });
+
+    setTimeout(() => {
+      const currentState = get();
+      const data = {
+        stallItems: currentState.stallItems,
+        products: currentState.products,
+        discountRules: currentState.discountRules,
+        selectedSceneId: currentState.selectedScene?.id,
+        simulationHours: currentState.simulationHours,
+      };
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          state: data,
+          timestamp: Date.now(),
+          version: 1,
+        })
+      );
+    }, 200);
   },
 }));
 
